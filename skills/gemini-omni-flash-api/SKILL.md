@@ -199,7 +199,7 @@ Use the following Python scripts to upload media with the Files API, prepare inp
          "prompt": "Extend this video: the character shown in the reference image enters the scene.",
          "extend": "media/sunset.mp4",
          "image": "character.png",
-         "duration": 15,
+         "duration": 10,
          "output": "media/extended_with_image_ref.mp4"
        },
        {

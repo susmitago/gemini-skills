@@ -150,6 +150,20 @@ def parse_and_validate_duration(value):
         
     return f"{val_int}s"
 
+def validate_duration_for_mode(duration, *, first_frame=None, last_frame=None, extend_video=None, task=None, reference_videos=0):
+    """Rejects durations above 10s in the modes that only support 3 to 10 seconds."""
+    if not duration or int(duration[:-1]) <= 10:
+        return
+    if first_frame and last_frame:
+        mode = "First-and-last-frame transitions support"
+    elif extend_video or task == "extend":
+        mode = "Video extensions support"
+    elif reference_videos > 1:
+        mode = f"Generations with {reference_videos} reference videos support"
+    else:
+        return
+    raise ValueError(f"{mode} 3 to 10 seconds maximum (got {duration}).")
+
 def argparse_duration_type(value):
     """argparse type converter for validating duration."""
     if value is None or str(value).strip().lower() in ('none', ''):
@@ -310,8 +324,6 @@ def generate_video(
         raise ValueError("--last-frame must be used with --first-frame (the model requires a starting frame when specifying a final frame).")
 
     duration = parse_and_validate_duration(duration)
-    if duration and first_frame and last_frame and int(duration[:-1]) > 10:
-        raise ValueError(f"First-and-last-frame transitions support 3 to 10 seconds maximum (got {duration}).")
     input_parts = []
 
     # Collect reference images (supporting image_path and image_reference aliases)
@@ -334,6 +346,16 @@ def generate_video(
             ref_videos.extend(video_reference)
         else:
             ref_videos.append(video_reference)
+
+    # Checked before anything is uploaded
+    validate_duration_for_mode(
+        duration,
+        first_frame=first_frame,
+        last_frame=last_frame,
+        extend_video=extend_video,
+        task=task,
+        reference_videos=len(ref_videos),
+    )
 
     if len(ref_videos) > 3:
         print(f"Note: {len(ref_videos)} reference videos provided. The ideal number of reference videos is up to 3 (though more are supported).")
